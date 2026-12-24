@@ -109,15 +109,35 @@ export function TopBar({
   onSkipIntro,
 }: TopBarProps) {
   return (
-    <header className="h-[clamp(50px,6.67vh,74px)] w-full bg-[var(--ink)] px-4 md:px-6 flex items-center justify-between gap-4 shrink-0 z-20">
-      {/* Left: Inngest & CodeTV logos directly on ink */}
-      <div className="flex items-center gap-4 shrink-0">
+    <header className="h-[clamp(50px,6.67vh,74px)] w-full bg-black px-4 md:px-6 flex items-center justify-between gap-4 shrink-0 z-20">
+      {/* Left: Inngest x CodeTV logos directly on black */}
+      <div className="flex items-center gap-3 md:gap-4 shrink-0">
         <img
           src="/assets/aistudio/inngest_ef37b9dc.png"
           alt="Inngest"
           className="h-8 md:h-9 w-auto object-contain"
           referrerPolicy="no-referrer"
         />
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 28 28"
+          aria-hidden="true"
+          className="shrink-0"
+        >
+          <path
+            d="M5 6 L23 22"
+            stroke={THEME.sunflower}
+            strokeWidth="5.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M23 5 L5 23"
+            stroke={THEME.sunflower}
+            strokeWidth="5.5"
+            strokeLinecap="round"
+          />
+        </svg>
         <img
           src="/assets/aistudio/codetv_edbcd44b.webp"
           alt="CodeTV"
@@ -193,7 +213,7 @@ export function TopBar({
           type="button"
           onClick={onToggleMute}
           aria-label={muted ? "Unmute audio" : "Mute audio"}
-          className="h-10 w-10 bg-[var(--ink)] border-[3px] border-[var(--paper)] rounded-[11px_15px_12px_16px] flex items-center justify-center active:scale-95 transition cursor-pointer"
+          className="h-10 w-10 bg-black border-[3px] border-[var(--paper)] rounded-[11px_15px_12px_16px] flex items-center justify-center active:scale-95 transition cursor-pointer"
         >
           <MuteBlobIcon muted={muted} />
         </button>

@@ -1,24 +1,42 @@
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
+  private unlocked = false;
+  private listenersAttached = false;
   private currentAct: 0 | 1 | 2 | 3 = 0;
   private loopTimer: number | null = null;
   private stepIndex = 0;
 
+  constructor() {
+    this.attachUnlockListeners();
+  }
+
+  private attachUnlockListeners(): void {
+    if (this.listenersAttached || typeof window === "undefined") return;
+    this.listenersAttached = true;
+    const handleGesture = () => {
+      this.unlock();
+    };
+    window.addEventListener("pointerdown", handleGesture, { once: true, capture: true, passive: true });
+    window.addEventListener("touchstart", handleGesture, { once: true, capture: true, passive: true });
+    window.addEventListener("keydown", handleGesture, { once: true, capture: true, passive: true });
+  }
+
   private ensureContext(): AudioContext | null {
-    if (this.muted || typeof window === "undefined") return null;
+    if (this.muted || !this.unlocked || typeof window === "undefined") return null;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
     if (this.ctx.state === "suspended") {
-      void this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
 
   public unlock(): void {
+    this.unlocked = true;
     this.ensureContext();
   }
 
