@@ -52,8 +52,16 @@ export function EvaluatePage({ glassId }: EvaluatePageProps) {
   };
 
   return (
-    <main className="min-h-screen w-full bg-[var(--tomato)] flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-sm bg-[var(--paper)] border-[6px] border-[var(--ink)] rounded-[24px_34px_26px_32px] shadow-[8px_8px_0_#22160F] p-8 flex flex-col items-center gap-6">
+    <main className="min-h-screen w-full bg-[var(--tomato)] flex flex-col items-center justify-center gap-5 p-6">
+      <h1 className="font-hand text-4xl md:text-5xl leading-none text-[var(--paper)] text-center m-0">
+        Glass of Doom
+      </h1>
+
+      <div className="w-full max-w-sm bg-[var(--paper)] border-[6px] border-[var(--ink)] rounded-[24px_34px_26px_32px] shadow-[8px_8px_0_#22160F] p-8 flex flex-col items-center gap-4">
+        <p className="font-hand text-2xl leading-tight text-center text-[var(--ink)] m-0">
+          Rate the glass of water
+        </p>
+
         {/* Exact same Loud Ink Gulp hero */}
         <svg
           width="170"
