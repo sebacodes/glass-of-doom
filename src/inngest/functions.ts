@@ -39,7 +39,7 @@ export const sinkWashFn = inngest.createFunction(
     // #region concurrency
     concurrency: [
       { key: "event.data.sessionId", limit: 5 },
-      { key: "event.data.userId", limit: 1 },
+      { key: "event.data.sessionId + ':' + event.data.userId", limit: 1 },
     ],
     // #endregion concurrency
   },
@@ -88,7 +88,6 @@ export const diceRollFn = inngest.createFunction(
   {
     id: "station-3-dice",
     triggers: [{ event: "water/dice.thrown" }],
-    retries: 0,
     // #region onFailure
     onFailure: async ({ event, step }) => {
       await step.run("pigeon-deliver-shard", async () => {

@@ -16,6 +16,7 @@ interface StationStageProps {
   resetCounter: number;
   previewStation?: StationNumber;
   onIntroComplete: () => void;
+  onIntroTerminalLine?: (text: string) => void;
   onStationChange: (station: StationNumber) => void;
   onSelectGlass: (glassId: string) => void;
   onShowPostcard: (show: boolean) => void;
@@ -29,6 +30,7 @@ export const StationStage = forwardRef<StationStageHandle, StationStageProps>(fu
     resetCounter,
     previewStation,
     onIntroComplete,
+    onIntroTerminalLine,
     onStationChange,
     onSelectGlass,
     onShowPostcard,
@@ -41,6 +43,7 @@ export const StationStage = forwardRef<StationStageHandle, StationStageProps>(fu
 
   const callbacksRef = useRef({
     onIntroComplete,
+    onIntroTerminalLine,
     onStationChange,
     onSelectGlass,
     onShowPostcard,
@@ -48,6 +51,7 @@ export const StationStage = forwardRef<StationStageHandle, StationStageProps>(fu
   });
   callbacksRef.current = {
     onIntroComplete,
+    onIntroTerminalLine,
     onStationChange,
     onSelectGlass,
     onShowPostcard,
@@ -102,6 +106,9 @@ export const StationStage = forwardRef<StationStageHandle, StationStageProps>(fu
           bootedGame.registry.set("skipIntro", !useIntro);
           bootedGame.registry.set("onIntroComplete", () =>
             callbacksRef.current.onIntroComplete()
+          );
+          bootedGame.registry.set("onIntroTerminalLine", (text: string) =>
+            callbacksRef.current.onIntroTerminalLine?.(text)
           );
         },
       },

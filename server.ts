@@ -101,27 +101,6 @@ async function dispatchEvent(
       return "local";
     }
 
-    // In non-production dev, if Inngest Cloud keys are present but no execution
-    // callback ever hits this dev container (e.g. unsynced/unreachable ais-dev URL),
-    // wait briefly and fall back to localRunner so Station 1 never hangs forever.
-    if (!isProduction && lastInngestPostAt === 0) {
-      const deadline = Date.now() + 1500;
-      while (Date.now() < deadline && lastInngestPostAt === 0) {
-        await new Promise((r) => setTimeout(r, 120));
-      }
-      if (lastInngestPostAt === 0) {
-        if (!warnedDevFallback) {
-          warnedDevFallback = true;
-          console.warn(
-            "[Glass of Doom] No Inngest execution callback reached dev /api/inngest within 1.5s; using localRunner fallback for dev preview."
-          );
-        }
-        devLocalFallbackActive = true;
-        await dispatchLocalFallback(payload);
-        return "local";
-      }
-    }
-
     return "inngest";
   }
   await dispatchLocalFallback(payload);

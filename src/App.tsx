@@ -110,6 +110,9 @@ export default function App() {
   const [activeStation, setActiveStation] = useState<StationNumber>(previewStation ?? 1);
   const [started, setStarted] = useState<boolean>(Boolean(previewStation));
   const [showIntro, setShowIntro] = useState<boolean>(!previewStation);
+  const [introTerminalLine, setIntroTerminalLine] = useState<string>(
+    'console.log("Press play to start")'
+  );
   const [muted, setMuted] = useState<boolean>(false);
   const [resetCounter, setResetCounter] = useState<number>(0);
   const [selectedGlassId, setSelectedGlassId] = useState<string | null>(null);
@@ -184,6 +187,7 @@ export default function App() {
               type="button"
               onClick={() => {
                 soundEngine.unlock();
+                setIntroTerminalLine('console.log("Hello world")');
                 setStarted(true);
               }}
               className="px-10 py-4 bg-[var(--sunflower)] text-[var(--ink)] font-hand text-4xl border-[6px] border-[var(--ink)] rounded-[18px_28px_20px_26px] shadow-[6px_6px_0_#22160F] cursor-pointer active:translate-x-[3px] active:translate-y-[3px] transition"
@@ -199,6 +203,7 @@ export default function App() {
             resetCounter={resetCounter}
             previewStation={previewStation}
             onIntroComplete={() => setShowIntro(false)}
+            onIntroTerminalLine={setIntroTerminalLine}
             onStationChange={setActiveStation}
             onSelectGlass={setSelectedGlassId}
             onShowPostcard={(show) => {
@@ -233,7 +238,16 @@ export default function App() {
         />
       </div>
 
-      <TerminalDrawer activeStation={activeStation} />
+      <TerminalDrawer
+        activeStation={activeStation}
+        introOverride={
+          !previewStation && (!started || showIntro)
+            ? !started
+              ? 'console.log("Press play to start")'
+              : introTerminalLine
+            : null
+        }
+      />
     </div>
   );
 }

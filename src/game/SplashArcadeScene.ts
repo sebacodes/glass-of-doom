@@ -151,6 +151,8 @@ export class SplashArcadeScene extends Phaser.Scene {
   private lastInteractionMs = 0;
   private hitStopMs = 0;
   private runEndedEmpty = false;
+  private postcardTimer: Phaser.Time.TimerEvent | null = null;
+  private ratingWaitingGlassId: string | null = null;
 
   constructor() {
     super({ key: "SplashArcadeScene" });
@@ -172,6 +174,9 @@ export class SplashArcadeScene extends Phaser.Scene {
     this.selectedGlassId = `g-${this.sessionId}-0`;
     this.ready = false;
     this.runEndedEmpty = false;
+    this.postcardTimer?.remove(false);
+    this.postcardTimer = null;
+    this.ratingWaitingGlassId = null;
     this.pendingEvents = [];
     this.boil.clear();
     this.modules.clear();
@@ -461,8 +466,11 @@ export class SplashArcadeScene extends Phaser.Scene {
       this.gulp.moveTo(gx, STAGE.floorY, immediate);
     }
 
-    // Hide postcard until Station 11 actually delivers a glass
+    // Hide postcard until rating:waiting fires for the glass on Station 11
     if (next !== 11 || this.runEndedEmpty) {
+      this.postcardTimer?.remove(false);
+      this.postcardTimer = null;
+      this.ratingWaitingGlassId = null;
       this.callbacks.onShowPostcard(false);
     }
   }
@@ -497,6 +505,9 @@ export class SplashArcadeScene extends Phaser.Scene {
 
     if (ev.type === "run:ended_empty") {
       this.runEndedEmpty = true;
+      this.postcardTimer?.remove(false);
+      this.postcardTimer = null;
+      this.ratingWaitingGlassId = null;
       this.callbacks.onShowPostcard(false);
       this.callbacks.onRunEndedEmpty?.();
       this.showEmptyRunCircle();
@@ -555,10 +566,23 @@ export class SplashArcadeScene extends Phaser.Scene {
       this.runEndedEmpty = false;
       this.selectedGlassId = ev.glassId;
       this.callbacks.onSelectGlass(ev.glassId);
-      this.callbacks.onShowPostcard(true);
       if (!this.previewStation && this.activeStation < 11) {
         this.focusStation(11, false);
       }
+      this.modules.get(11)?.onEvent(ev);
+      return;
+    }
+
+    if (ev.type === "rating:waiting") {
+      if (this.previewStation && this.previewStation !== 11) return;
+      this.ratingWaitingGlassId = ev.glassId;
+      this.postcardTimer?.remove(false);
+      this.postcardTimer = this.time.delayedCall(1500, () => {
+        if (this.runEndedEmpty || this.ratingWaitingGlassId !== ev.glassId) return;
+        this.selectedGlassId = ev.glassId;
+        this.callbacks.onSelectGlass(ev.glassId);
+        this.callbacks.onShowPostcard(true);
+      });
       this.modules.get(11)?.onEvent(ev);
       return;
     }
@@ -701,6 +725,9 @@ export class SplashArcadeScene extends Phaser.Scene {
 
   private cleanupScene(): void {
     this.ready = false;
+    this.postcardTimer?.remove(false);
+    this.postcardTimer = null;
+    this.ratingWaitingGlassId = null;
     this.modules.forEach((m) => m.destroy());
     this.modules.clear();
     this.stationNotes.forEach((n) => n.destroy());

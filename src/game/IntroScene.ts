@@ -20,6 +20,7 @@ import {
  */
 export class IntroScene extends Phaser.Scene {
   private onComplete?: () => void;
+  private onTerminalLine?: (text: string) => void;
   private finished = false;
   private timers: Phaser.Time.TimerEvent[] = [];
   private boil = new BoilClock();
@@ -32,6 +33,9 @@ export class IntroScene extends Phaser.Scene {
     this.onComplete =
       data?.onComplete ??
       (this.registry.get("onIntroComplete") as (() => void) | undefined);
+    this.onTerminalLine = this.registry.get("onIntroTerminalLine") as
+      | ((text: string) => void)
+      | undefined;
     this.finished = false;
     this.boil.clear();
   }
@@ -269,6 +273,7 @@ export class IntroScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(20);
+    this.onTerminalLine?.('console.log("Hello world")');
 
     if (!reduced) {
       this.tweens.add({
@@ -309,6 +314,7 @@ export class IntroScene extends Phaser.Scene {
         orbits.setVisible(false);
         crazyBgGroup.setVisible(true);
         introText.setText("Everything changed when the lightning struck...");
+        this.onTerminalLine?.('console.log("WTF!?!")');
 
         const vividColors = [
           THEME.tomato,
@@ -379,6 +385,7 @@ export class IntroScene extends Phaser.Scene {
         earth.setVisible(false);
         orbits.setVisible(false);
         introText.setText("I just wanted a glass of water...");
+        this.onTerminalLine?.("");
         introText.setColor(THEME.ink);
         queueGroup.setVisible(true);
 

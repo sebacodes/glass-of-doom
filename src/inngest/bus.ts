@@ -337,6 +337,9 @@ export function publish(sessionId: string, event: StreamEvent): void {
     }
     case "mail:cancelled": {
       const clone = state.clones.find((c) => c.glassId === event.glassId);
+      if (clone?.served) {
+        return;
+      }
       if (clone) clone.cancelled = true;
       state.allClonesSettled = areAllClonesSettled(state);
       emit(event);
