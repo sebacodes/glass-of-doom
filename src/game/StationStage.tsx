@@ -110,22 +110,78 @@ export const StationStage = forwardRef<StationStageHandle, StationStageProps>(fu
     gameRef.current = game;
 
     let evtSource: EventSource | null = null;
+    let pollTimer: number | null = null;
+    let lastSeq = 0;
+    const pendingEvents: StreamEvent[] = [];
+
+    const deliverEvent = (ev: StreamEvent) => {
+      const main = game.scene.getScene("SplashArcadeScene") as SplashArcadeScene | undefined;
+      if (main && game.scene.isActive("SplashArcadeScene")) {
+        while (pendingEvents.length > 0) {
+          main.applyStreamEvent(pendingEvents.shift()!);
+        }
+        main.applyStreamEvent(ev);
+      } else {
+        pendingEvents.push(ev);
+      }
+    };
+
+    const flushTimer = window.setInterval(() => {
+      const main = game.scene.getScene("SplashArcadeScene") as SplashArcadeScene | undefined;
+      if (main && game.scene.isActive("SplashArcadeScene") && pendingEvents.length > 0) {
+        while (pendingEvents.length > 0) {
+          main.applyStreamEvent(pendingEvents.shift()!);
+        }
+      }
+    }, 200);
+
     if (!previewStation) {
       evtSource = new EventSource(`/api/stream?sessionId=${encodeURIComponent(sessionId)}`);
       evtSource.onmessage = (msg) => {
         try {
-          const ev = JSON.parse(msg.data) as StreamEvent;
-          const main = game.scene.getScene("SplashArcadeScene") as SplashArcadeScene | undefined;
-          if (main && game.scene.isActive("SplashArcadeScene")) {
-            main.applyStreamEvent(ev);
+          const seq = Number(msg.lastEventId);
+          if (Number.isFinite(seq) && seq > 0) {
+            if (seq <= lastSeq) return;
+            lastSeq = seq;
           }
+          const ev = JSON.parse(msg.data) as StreamEvent;
+          deliverEvent(ev);
         } catch {
           // Ignore malformed SSE chunk
         }
       };
+
+      // Polling fallback handles Cloudflare/proxy SSE buffering transparently
+      let polling = false;
+      pollTimer = window.setInterval(async () => {
+        if (polling) return;
+        polling = true;
+        try {
+          const res = await fetch(
+            `/api/events?sessionId=${encodeURIComponent(sessionId)}&since=${lastSeq}`
+          );
+          if (!res.ok) return;
+          const data = (await res.json()) as {
+            events: { seq: number; event: StreamEvent }[];
+            latestSeq: number;
+          };
+          for (const item of data.events) {
+            if (item.seq > lastSeq) {
+              lastSeq = item.seq;
+              deliverEvent(item.event);
+            }
+          }
+        } catch {
+          // Ignore transient network hiccup
+        } finally {
+          polling = false;
+        }
+      }, 900);
     }
 
     return () => {
+      window.clearInterval(flushTimer);
+      if (pollTimer !== null) window.clearInterval(pollTimer);
       evtSource?.close();
       game.destroy(true);
       gameRef.current = null;

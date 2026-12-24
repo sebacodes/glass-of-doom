@@ -6,6 +6,7 @@ import { serve } from "inngest/express";
 import { createServer as createViteServer } from "vite";
 import {
   addSseClient,
+  getEventsSince,
   getOrCreateSession,
   recordBurstBpm,
   removeSseClient,
@@ -139,6 +140,7 @@ export async function createAppServer() {
       if (req.method === "POST") {
         lastInngestPostAt = Date.now();
         devLocalFallbackActive = false;
+        console.log("[Glass of Doom] /api/inngest POST callback received");
       }
       next();
     },
@@ -147,14 +149,25 @@ export async function createAppServer() {
 
   // Healthcheck (exposes visible failure signal if prod lacks keys)
   app.get("/api/health", (_req, res) => {
+    const eventKeySet = Boolean(process.env.INNGEST_EVENT_KEY);
+    const signingKeySet = Boolean(process.env.INNGEST_SIGNING_KEY);
     if (isProduction && !hasProdInngestKeys) {
       res.status(503).json({
         ok: false,
         error: "Missing INNGEST_EVENT_KEY or INNGEST_SIGNING_KEY in production",
+        eventKeySet,
+        signingKeySet,
       });
       return;
     }
-    res.json({ ok: true, mode: hasProdInngestKeys ? "inngest-cloud" : "dev" });
+    res.json({
+      ok: true,
+      mode: hasProdInngestKeys ? "inngest-cloud" : "dev",
+      eventKeySet,
+      signingKeySet,
+      inngestSyncSeen: lastInngestPostAt > 0,
+      lastInngestPostAt: lastInngestPostAt || null,
+    });
   });
 
   // Server-Sent Events stream for real-time machine progress
@@ -163,7 +176,10 @@ export async function createAppServer() {
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.setHeader("Content-Encoding", "identity");
     res.flushHeaders?.();
+    res.write(": connected\n\n");
 
     addSseClient(sessionId, res);
 
@@ -179,6 +195,14 @@ export async function createAppServer() {
       clearInterval(heartbeat);
       removeSseClient(sessionId, res);
     });
+  });
+
+  // Polling backup so Cloudflare/proxy SSE buffering can never stall a session
+  app.get("/api/events", (req, res) => {
+    const sessionId = typeof req.query.sessionId === "string" ? req.query.sessionId : "default";
+    const since = Number(req.query.since ?? 0);
+    res.setHeader("Cache-Control", "no-store");
+    res.json(getEventsSince(sessionId, Number.isFinite(since) ? since : 0));
   });
 
   // Current state snapshot

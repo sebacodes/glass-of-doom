@@ -108,6 +108,7 @@ export default function App() {
   const stageRef = useRef<StationStageHandle | null>(null);
   const [sessionId, setSessionId] = useState<string>(() => createSessionId());
   const [activeStation, setActiveStation] = useState<StationNumber>(previewStation ?? 1);
+  const [started, setStarted] = useState<boolean>(Boolean(previewStation));
   const [showIntro, setShowIntro] = useState<boolean>(!previewStation);
   const [muted, setMuted] = useState<boolean>(false);
   const [resetCounter, setResetCounter] = useState<number>(0);
@@ -167,31 +168,49 @@ export default function App() {
       <TopBar
         activeStation={activeStation}
         muted={muted}
-        showIntro={showIntro}
+        showIntro={started && showIntro}
         onToggleMute={handleToggleMute}
         onReplay={handleReplay}
         onSkipIntro={() => setShowIntro(false)}
       />
 
       <div className="relative flex-1 min-h-0 flex flex-col">
-        <StationStage
-          ref={stageRef}
-          sessionId={sessionId}
-          showIntro={showIntro}
-          resetCounter={resetCounter}
-          previewStation={previewStation}
-          onIntroComplete={() => setShowIntro(false)}
-          onStationChange={setActiveStation}
-          onSelectGlass={setSelectedGlassId}
-          onShowPostcard={(show) => {
-            if (show && runEndedEmpty) return;
-            setShowPostcard(show);
-          }}
-          onRunEndedEmpty={() => {
-            setRunEndedEmpty(true);
-            setShowPostcard(false);
-          }}
-        />
+        {!started ? (
+          <div className="flex-1 w-full bg-[var(--ultramarine)] flex flex-col items-center justify-center gap-6 p-6">
+            <h1 className="font-hand text-6xl md:text-8xl text-[var(--paper)] text-center tracking-wide drop-shadow-[6px_6px_0_#22160F] m-0">
+              Glass of Doom
+            </h1>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlock();
+                setStarted(true);
+              }}
+              className="px-10 py-4 bg-[var(--sunflower)] text-[var(--ink)] font-hand text-4xl border-[6px] border-[var(--ink)] rounded-[18px_28px_20px_26px] shadow-[6px_6px_0_#22160F] cursor-pointer active:translate-x-[3px] active:translate-y-[3px] transition"
+            >
+              PLAY
+            </button>
+          </div>
+        ) : (
+          <StationStage
+            ref={stageRef}
+            sessionId={sessionId}
+            showIntro={showIntro}
+            resetCounter={resetCounter}
+            previewStation={previewStation}
+            onIntroComplete={() => setShowIntro(false)}
+            onStationChange={setActiveStation}
+            onSelectGlass={setSelectedGlassId}
+            onShowPostcard={(show) => {
+              if (show && runEndedEmpty) return;
+              setShowPostcard(show);
+            }}
+            onRunEndedEmpty={() => {
+              setRunEndedEmpty(true);
+              setShowPostcard(false);
+            }}
+          />
+        )}
 
         {previewStation && (
           <div className="absolute top-3 right-3 z-30 flex items-center gap-2 bg-[var(--ink)] border-[4px] border-[var(--paper)] rounded-[12px_18px_14px_16px] p-2 shadow-[4px_4px_0_#22160F]">

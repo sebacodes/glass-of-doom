@@ -72,6 +72,8 @@ export type StreamEvent =
   | { type: "rating:received"; glassId: string; stars: number; flavor: FlavorName };
 
 const sessions = new Map<string, SessionState>();
+const sessionEventLogs = new Map<string, { seq: number; event: StreamEvent }[]>();
+const sessionSeq = new Map<string, number>();
 const glassToSession = new Map<string, string>();
 const subscribers = new Map<string, Set<Response>>();
 
@@ -110,7 +112,21 @@ export function getOrCreateSession(sessionId: string): SessionState {
 export function resetSessionState(sessionId: string): SessionState {
   const fresh = createInitialSessionState(sessionId);
   sessions.set(sessionId, fresh);
+  sessionEventLogs.delete(sessionId);
+  sessionSeq.delete(sessionId);
   return fresh;
+}
+
+export function getEventsSince(
+  sessionId: string,
+  sinceSeq: number
+): { events: { seq: number; event: StreamEvent }[]; latestSeq: number } {
+  const log = sessionEventLogs.get(sessionId) ?? [];
+  const latestSeq = sessionSeq.get(sessionId) ?? 0;
+  return {
+    events: log.filter((entry) => entry.seq > sinceSeq),
+    latestSeq,
+  };
 }
 
 export function registerGlassSession(glassId: string, sessionId: string): void {
@@ -165,9 +181,21 @@ export function removeSseClient(sessionId: string, res: Response): void {
 export function publish(sessionId: string, event: StreamEvent): void {
   const state = getOrCreateSession(sessionId);
   const emit = (ev: StreamEvent) => {
+    const seq = (sessionSeq.get(sessionId) ?? 0) + 1;
+    sessionSeq.set(sessionId, seq);
+    let log = sessionEventLogs.get(sessionId);
+    if (!log) {
+      log = [];
+      sessionEventLogs.set(sessionId, log);
+    }
+    log.push({ seq, event: ev });
+    if (log.length > 200) {
+      log.shift();
+    }
+
     const clients = subscribers.get(sessionId);
     if (!clients) return;
-    const payload = `data: ${JSON.stringify(ev)}\n\n`;
+    const payload = `id: ${seq}\ndata: ${JSON.stringify(ev)}\n\n`;
     for (const res of clients) {
       try {
         res.write(payload);
