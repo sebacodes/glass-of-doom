@@ -1,0 +1,6 @@
+{
+  "name": "Glass of Doom: Splash Arcade",
+  "description": "Serve one glass of water using all 12 Inngest workflow primitives in a continuous Splash Arcade machine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

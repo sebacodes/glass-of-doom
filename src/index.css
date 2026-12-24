@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--ink);
+    color: var(--paper);
+    font-family: "Gochi Hand", cursive, sans-serif;
+  }
+}
+
+.font-hand {
+  font-family: "Gochi Hand", cursive, sans-serif;
+}
+
+.font-code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@keyframes ink-boil {
+  0%,
+  49% {
+    transform: rotate(-0.6deg) scale(1);
+  }
+  50%,
+  100% {
+    transform: rotate(0.6deg) scale(1.015);
+  }
+}
+
+.animate-ink-boil {
+  animation: ink-boil 0.34s steps(2, end) infinite;
+}
+
+@keyframes ink-pulse {
+  0%,
+  100% {
+    transform: scale(1) rotate(-1deg);
+  }
+  50% {
+    transform: scale(1.05) rotate(1.5deg);
+  }
+}
+
+.animate-ink-pulse {
+  animation: ink-pulse 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ink-boil,
+  .animate-ink-pulse {
+    animation: none;
+  }
+}
