@@ -217,7 +217,7 @@ export const bacteriaBatchFn = inngest.createFunction(
     id: "station-6-bacteria",
     triggers: [{ event: "water/bacteria.shot" }],
     // #region batchEvents
-    batchEvents: { maxSize: 50, timeout: "5s", key: "event.data.sessionId" },
+    batchEvents: { maxSize: 5, timeout: "5s", key: "event.data.sessionId" },
     // #endregion batchEvents
   },
   async ({ events, step }) => {

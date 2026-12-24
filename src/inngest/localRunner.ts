@@ -210,7 +210,7 @@ export async function dispatchLocalFallback(payload: ActionPayload): Promise<voi
           publish(sessionId, { type: "bacteria:dumped", count });
         }
       };
-      if (mem.bacteriaCount >= 50) {
+      if (mem.bacteriaCount >= 5) {
         flush();
       } else if (!mem.bacteriaTimer) {
         mem.bacteriaTimer = setTimeout(flush, 5000);

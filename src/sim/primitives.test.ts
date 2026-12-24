@@ -32,7 +32,7 @@ describe("Splash Arcade primitives & snippet extraction", () => {
 
     expect(extractRegionSnippet(functionsSource, "concurrency").join(" ")).toContain("limit: 5");
     expect(extractRegionSnippet(functionsSource, "debounce").join(" ")).toContain('period: "3s"');
-    expect(extractRegionSnippet(functionsSource, "batchEvents").join(" ")).toContain("maxSize: 50");
+    expect(extractRegionSnippet(functionsSource, "batchEvents").join(" ")).toContain("maxSize: 5");
   });
 
   it("evaluates dice odd/even outcomes", () => {

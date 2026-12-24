@@ -148,7 +148,7 @@ export function createStation6Bacteria(boil: BoilClock): StationModule {
         ctx.markInteraction();
         soundEngine.unlock();
         soundEngine.playLaserZap();
-        shotCount = Math.min(50, shotCount + 1);
+        shotCount = Math.min(5, shotCount + 1);
         if (fuseStartMs === null) {
           fuseStartMs = scene.time.now;
         }
@@ -196,13 +196,13 @@ export function createStation6Bacteria(boil: BoilClock): StationModule {
 
   const onInput = (kind: string): void => {
     if (kind === "shot") {
-      shotCount = Math.min(50, shotCount + 1);
+      shotCount = Math.min(5, shotCount + 1);
       if (fuseStartMs === null) fuseStartMs = ctx.scene.time.now;
       bandStretch = 1;
       countText.setText(`${shotCount}`);
       soundEngine.playLaserZap();
     } else if (kind === "dump") {
-      onEvent({ type: "bacteria:dumped", count: shotCount || 6 });
+      onEvent({ type: "bacteria:dumped", count: shotCount || 5 });
     } else if (kind === "reset") {
       shotCount = 0;
       fuseStartMs = null;
