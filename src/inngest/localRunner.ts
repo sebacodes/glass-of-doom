@@ -91,7 +91,7 @@ function runSinkTask(
       if (userId) mem.activeUsers.delete(userId);
       publish(sessionId, { type: "sink:finished", slot, kind });
       drainSinkQueue(mem);
-    }, kind === "npc" ? 2800 : 3200);
+    }, kind === "npc" ? 7000 : 6000);
   };
 
   const userBusy = Boolean(userId && mem.activeUsers.has(userId));

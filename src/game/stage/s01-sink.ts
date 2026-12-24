@@ -336,7 +336,10 @@ export function createStation1Sink(boil: BoilClock): StationModule {
   let batherSprites: (Phaser.GameObjects.Image | null)[] = [null, null, null, null, null];
   let stringGfx!: Phaser.GameObjects.Graphics;
   let twinHook!: Phaser.GameObjects.Container;
+  let twinSprite!: Phaser.GameObjects.Image;
   let padlock!: Phaser.GameObjects.Image;
+  let freeLabel!: Phaser.GameObjects.Text;
+  let advanceTimer: Phaser.Time.TimerEvent | null = null;
   let drips: { y: number; slot: number; speed: number }[] = [];
   let npcsLaunched = false;
   let twinQueued = false;
@@ -405,8 +408,9 @@ export function createStation1Sink(boil: BoilClock): StationModule {
       }
       if (!npcsLaunched) {
         npcsLaunched = true;
-        ctx.setInstruction?.("Washing! Tap again to test twin lock");
-        for (let i = 0; i < 4; i++) {
+        freeLabel.setVisible(true);
+        ctx.setInstruction?.("One sink is free. Tap again to clone yourself!");
+        for (let i = 0; i < 3; i++) {
           void ctx.postAction({
             name: "water/sink.enter",
             data: { sessionId: ctx.sessionId, slotHint: i, isNpc: true, userId: `npc-${i}` },
@@ -421,13 +425,28 @@ export function createStation1Sink(boil: BoilClock): StationModule {
         twinHook.setVisible(true);
         padlock.setVisible(true);
         soundEngine.playLockClink();
-        ctx.setInstruction?.("Twin locked! Wait for Gulp to finish");
+        ctx.setInstruction?.("1 sink per person! Your clone waits");
         void ctx.postAction({
           name: "water/sink.enter",
           data: { sessionId: ctx.sessionId, isTwin: true, userId: "gulp-primary" },
         });
       }
     });
+
+    // FREE label over slot 3 (shown from first tap until clone enters it)
+    freeLabel = track(
+      scene.add
+        .text(centerX + slotXs[3], slotYs[3] - 88, "FREE", {
+          fontFamily: '"Gochi Hand", cursive, sans-serif',
+          fontSize: "28px",
+          color: THEME.paper,
+          stroke: THEME.ink,
+          strokeThickness: 6,
+        })
+        .setOrigin(0.5)
+        .setDepth(33)
+        .setVisible(false)
+    );
 
     // Frog lifeguard on tall chair
     frog = track(makeBoilImage(scene, centerX - 495, STAGE.floorY - 125, "s01_frog", boil).setDepth(26));
@@ -441,6 +460,14 @@ export function createStation1Sink(boil: BoilClock): StationModule {
     const miniTwin = makeBoilImage(scene, 0, 0, "gulp_shell", boil).setScale(0.26);
     padlock = makeBoilImage(scene, 0, 12, "ink_padlock", boil).setScale(0.45);
     twinHook.add([miniTwin, padlock]);
+
+    // Animated mini clone launched from the hook into the free sink once unlocked
+    twinSprite = track(
+      makeBoilImage(scene, centerX + 510, 420, "gulp_shell", boil)
+        .setScale(0.26)
+        .setDepth(30)
+        .setVisible(false)
+    );
 
     // Idle drips
     drips = slotXs.map((_, idx) => ({
@@ -474,7 +501,16 @@ export function createStation1Sink(boil: BoilClock): StationModule {
     ctx.setInstruction?.(null);
     ctx.playHit(centerX + 370, 520, 26);
     if (!ctx.previewMode) {
-      scene.time.delayedCall(700, () => ctx.advanceToStation(2));
+      advanceTimer?.remove(false);
+      const waitMs = twinQueued ? 2000 : 700;
+      advanceTimer = scene.time.delayedCall(waitMs, () => {
+        advanceTimer = null;
+        scene.tweens.killTweensOf(twinSprite);
+        twinSprite.setVisible(false);
+        twinHook.setVisible(false);
+        freeLabel.setVisible(false);
+        ctx.advanceToStation(2);
+      });
     }
   };
 
@@ -491,6 +527,18 @@ export function createStation1Sink(boil: BoilClock): StationModule {
         ctx.playHit(ctx.centerX + slotXs[4], slotYs[4] - 40, 14);
       } else if (ev.kind === "twin") {
         padlock.setVisible(false);
+        twinHook.setVisible(false);
+        freeLabel.setVisible(false);
+        ctx.scene.tweens.killTweensOf(twinSprite);
+        twinSprite.setVisible(true).setPosition(twinHook.x, twinHook.y).setAngle(0);
+        moveLaunch(
+          ctx.scene,
+          twinSprite,
+          ctx.centerX + slotXs[ev.slot],
+          slotYs[ev.slot] - 48,
+          40,
+          380
+        );
       }
     } else if (ev.type === "sink:twin_locked") {
       twinHook.setVisible(ev.locked);
@@ -498,6 +546,9 @@ export function createStation1Sink(boil: BoilClock): StationModule {
     } else if (ev.type === "sink:finished") {
       if (ev.kind === "npc") {
         batherSprites[ev.slot]?.setVisible(false);
+      } else if (ev.kind === "twin") {
+        ctx.scene.tweens.killTweensOf(twinSprite);
+        twinSprite.setVisible(false);
       } else if (ev.kind === "gulp") {
         playTipSequence();
       }
@@ -506,9 +557,10 @@ export function createStation1Sink(boil: BoilClock): StationModule {
 
   const onInput = (kind: string): void => {
     if (kind === "play") {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 3; i++) {
         onEvent({ type: "sink:entered", slot: i, kind: "npc" });
       }
+      freeLabel.setVisible(true);
       twinHook.setVisible(true);
       padlock.setVisible(true);
       movePop(ctx.scene, twinHook, 1);
@@ -516,13 +568,22 @@ export function createStation1Sink(boil: BoilClock): StationModule {
       for (let i = 0; i < 4; i++) {
         batherSprites[i]?.setVisible(false);
       }
-      padlock.setVisible(false);
+      if (twinHook.visible || twinQueued) {
+        onEvent({ type: "sink:entered", slot: 3, kind: "twin" });
+      } else {
+        padlock.setVisible(false);
+      }
       playTipSequence();
     } else if (kind === "reset") {
+      advanceTimer?.remove(false);
+      advanceTimer = null;
       npcsLaunched = false;
       twinQueued = false;
       batherSprites.forEach((b) => b?.setVisible(false));
+      ctx.scene.tweens.killTweensOf(twinSprite);
+      twinSprite.setVisible(false);
       twinHook.setVisible(false);
+      freeLabel.setVisible(false);
       padlock.setVisible(true);
       basinContainers.forEach((b) => b.setAngle(0));
       ctx.getGulp().setFace("grin");
@@ -613,6 +674,11 @@ export function createStation1Sink(boil: BoilClock): StationModule {
   };
 
   const destroy = (): void => {
+    advanceTimer?.remove(false);
+    advanceTimer = null;
+    if (twinSprite) {
+      ctx.scene.tweens.killTweensOf(twinSprite);
+    }
     objs.forEach((o) => o.destroy());
     objs.length = 0;
   };

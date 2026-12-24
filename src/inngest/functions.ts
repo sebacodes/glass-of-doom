@@ -51,7 +51,7 @@ export const sinkWashFn = inngest.createFunction(
       if (kind === "twin") {
         publish(event.data.sessionId, { type: "sink:twin_locked", locked: false });
       }
-      await new Promise((resolve) => setTimeout(resolve, kind === "npc" ? 2800 : 3200));
+      await new Promise((resolve) => setTimeout(resolve, kind === "npc" ? 7000 : 6000));
       releaseSinkSlot(event.data.sessionId, assigned);
       publish(event.data.sessionId, { type: "sink:finished", slot: assigned, kind });
       return assigned;
