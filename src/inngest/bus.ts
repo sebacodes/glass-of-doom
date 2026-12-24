@@ -195,14 +195,14 @@ export function publish(sessionId: string, event: StreamEvent): void {
     }
     case "faucet:drop": {
       if (event.ok) {
-        state.activeStation = Math.max(state.activeStation, 3) as StationNumber;
+        state.activeStation = Math.max(state.activeStation, 4) as StationNumber;
       }
       break;
     }
     case "dice:landed": {
       state.shattered = false;
       state.gulpSize = event.size;
-      state.activeStation = Math.max(state.activeStation, 4) as StationNumber;
+      state.activeStation = Math.max(state.activeStation, 3) as StationNumber;
       break;
     }
     case "dice:pigeon": {
